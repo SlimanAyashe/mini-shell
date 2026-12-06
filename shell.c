@@ -197,26 +197,42 @@ int find_pipe(char **argv)
 void run_pipeline(char **left, char **right)
 {
     int p[2];
-    pipe(p);
+    if(pipe(p) == -1)
+    {
+        perror("pipe");
+        return;
+    }
     pid_t pid_l = fork();
     if(pid_l == 0)
     {
         dup2(p[1],STDOUT_FILENO );
         close(p[0]);
+        close(p[1]);
         exec_in_child(left);
+    }
+    if(pid_l == -1)
+    {
+        perror("fork");
+        close(p[0]);
+        close(p[1]);
+        return;
     }
 
     pid_t pid_r= fork();
     if(pid_r == 0)
     {
         dup2(p[0],STDIN_FILENO );
+        close(p[0]);
         close(p[1]);
         exec_in_child(right);
     }
+    if(pid_r == -1)
+        perror("fork");
     close(p[0]);
     close(p[1]);
     waitpid(pid_l, NULL, 0);
-    waitpid(pid_r, NULL, 0);
+    if(pid_r != -1)
+        waitpid(pid_r, NULL, 0);
 }
 
 /* ------------------------------------------------------------------ */
