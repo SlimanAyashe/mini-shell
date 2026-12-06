@@ -64,17 +64,19 @@ int run_builtin(char **argv)
     if(strcmp(command, "cd") == 0)
     {
         if(argv[1]==NULL){
-            fprintf(stderr,"mini-shell:HOME %s\n",strerror(errno));
-            if(chdir(getenv("HOME"))==-1){
-                fprintf(stderr,"mini-shell: ""HOME"" %s\n",strerror(errno));
+            char* home = getenv("HOME");
+            if(home == NULL)
+                fprintf(stderr,"cd: HOME not set\n");
+            else if(chdir(home)==-1){
+                fprintf(stderr,"cd: %s: %s\n",home,strerror(errno));
             }
         }
         else if (argv[2]!=NULL)
-            fprintf(stderr,"too many arguements\n");
+            fprintf(stderr,"cd: too many arguments\n");
         else
             if(chdir(argv[1]) == -1)
             {
-                fprintf(stderr,"mini-shell: %s %s\n",argv[1],strerror(errno));
+                fprintf(stderr,"cd: %s: %s\n",argv[1],strerror(errno));
             }
         return 1;
     }
