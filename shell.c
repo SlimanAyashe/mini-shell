@@ -148,6 +148,17 @@ int apply_redirects(char **argv)
 /* ------------------------------------------------------------------ */
 /* Steps 04-05: run one program                                        */
 /* ------------------------------------------------------------------ */
+/* Runs in a child: redirects, then exec. Never returns. */
+static void exec_in_child(char **argv)
+{
+    signal(SIGINT,SIG_DFL);
+    if(apply_redirects(argv) == -1)
+        exit(1);
+    execvp(argv[0],argv);
+    fprintf(stderr,"mini-shell: %s: %s\n",argv[0],strerror(errno));
+    exit(127);
+}
+
 /*
  * Runs argv as a new process and waits until it finishes.
  */
@@ -155,15 +166,7 @@ void run_command(char **argv)
 {
     pid_t pid = fork();
     if(pid==0)
-    {
-        signal(SIGINT,SIG_DFL);
-        if(apply_redirects(argv) == 0){
-            execvp(argv[0],argv);
-            fprintf(stderr,"mini-shell: %s: %s\n",argv[0],strerror(errno));
-            exit(127);
-        }
-        exit(1);
-    }
+        exec_in_child(argv);
     else if (pid>0) {
         waitpid(pid, NULL, 0);
         return;
@@ -200,8 +203,7 @@ void run_pipeline(char **left, char **right)
     {
         dup2(p[1],STDOUT_FILENO );
         close(p[0]);
-        run_command(left);
-        exit(0);
+        exec_in_child(left);
     }
 
     pid_t pid_r= fork();
@@ -209,8 +211,7 @@ void run_pipeline(char **left, char **right)
     {
         dup2(p[0],STDIN_FILENO );
         close(p[1]);
-        run_command(right);
-        exit(0);
+        exec_in_child(right);
     }
     close(p[0]);
     close(p[1]);
