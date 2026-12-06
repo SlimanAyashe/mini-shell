@@ -248,9 +248,9 @@ int main(void)
     size_t cap = 0;
     ssize_t n = 0;
     int interactive = isatty(STDIN_FILENO);
+    signal(SIGINT, SIG_IGN);
     while(1)
     {
-        signal(SIGINT, SIG_IGN);
         if(interactive)
         {
             printf("mini-shell$ ");
@@ -265,17 +265,20 @@ int main(void)
             continue;
         }
         int is_builtin =run_builtin(argv);
-        int pipe_index = find_pipe(argv);
         if( is_builtin == -1)
         {
             break;
         }
-        else if ( pipe_index != -1) {
+        if( is_builtin == 1)
+        {
+            continue;
+        }
+        int pipe_index = find_pipe(argv);
+        if ( pipe_index != -1) {
             argv[pipe_index] = NULL;
             run_pipeline(argv, &argv[pipe_index+1]);
         }
-        
-        else if (is_builtin == 0) {
+        else {
             run_command(argv);
         }
     }
