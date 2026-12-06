@@ -1,0 +1,3 @@
+shell
+tests/test_split
+*.o
